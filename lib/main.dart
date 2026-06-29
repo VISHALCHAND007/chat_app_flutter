@@ -1,12 +1,21 @@
-import 'package:chat_app/screens/auth_screen.dart';
-import 'package:chat_app/screens/home_screen.dart';
+import 'package:chat_app/feature/auth/view/auth_screen.dart';
+import 'package:chat_app/feature/home/view/home_screen.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-final colorScheme = ColorScheme.fromSeed(seedColor: const Color.fromARGB(255, 54, 17, 145));
+import 'firebase_options.dart';
 
-void main() {
-  runApp(const MyApp());
+final colorScheme = ColorScheme.fromSeed(
+  seedColor: const Color.fromARGB(255, 54, 17, 145),
+);
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  runApp(const ProviderScope(child: MyApp()));
 }
 
 class MyApp extends StatelessWidget {
@@ -17,15 +26,27 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       title: 'Chat App',
       theme: ThemeData().copyWith(
+        brightness: .light,
         colorScheme: colorScheme,
-        textTheme: GoogleFonts.ubuntuTextTheme()
+        textTheme: GoogleFonts.ubuntuTextTheme(),
       ),
       darkTheme: ThemeData.dark().copyWith(
-          brightness: Brightness.dark,
-          colorScheme: colorScheme,
-          textTheme: GoogleFonts.ubuntuTextTheme()
+        brightness: Brightness.dark,
+        colorScheme: colorScheme,
+        textTheme: GoogleFonts.ubuntuTextTheme(ThemeData.dark().textTheme),
       ),
-      home: const AuthScreen(),
+      home: StreamBuilder(
+        stream: FirebaseAuth.instance.authStateChanges(),
+        builder: (ctx, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const AuthScreen();
+          }
+          if (snapshot.hasData) {
+            return const HomeScreen();
+          }
+          return const AuthScreen();
+        },
+      ),
     );
   }
 }
